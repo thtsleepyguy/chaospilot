@@ -5,5 +5,7 @@
 }
 
 body {
-  font-family: Inter, system-ui, -apple-system, sans-serif;
+  background: #050506;
+  color: #f4f4f5;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 }

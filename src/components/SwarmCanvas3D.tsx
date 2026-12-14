@@ -4,12 +4,12 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import type { AgentId } from '@/lib/agents/schemas';
 
-const NODES: { id: AgentId; pos: [number, number, number]; color: number }[] = [
-  { id: 'scout', pos: [-2.4, 0.35, 0], color: 0xf2bd61 },
-  { id: 'chaos', pos: [-0.8, -0.35, 0.4], color: 0xe32222 },
-  { id: 'critic', pos: [0.8, 0.35, -0.3], color: 0x8bc8d9 },
-  { id: 'synthesizer', pos: [2.4, -0.25, 0], color: 0x9bc98d },
-];
+const AGENT_X: Record<AgentId, number> = {
+  scout: -4.2,
+  chaos: -1.4,
+  critic: 1.4,
+  synthesizer: 4.2,
+};
 
 export function SwarmCanvas3D({ activeAgent, running }: { activeAgent: AgentId | null; running: boolean }) {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -21,51 +21,86 @@ export function SwarmCanvas3D({ activeAgent, running }: { activeAgent: AgentId |
     if (!el) return;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(42, el.clientWidth / Math.max(1, el.clientHeight), 0.1, 50);
-    camera.position.set(0, 0.35, 5.4);
+    scene.fog = new THREE.FogExp2(0x050506, 0.075);
+
+    const camera = new THREE.PerspectiveCamera(44, el.clientWidth / Math.max(1, el.clientHeight), 0.1, 80);
+    camera.position.set(0, 2.5, 9.2);
+    camera.lookAt(0, 0.2, 0);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(el.clientWidth, el.clientHeight);
     el.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
-    keyLight.position.set(4, 5, 6);
-    scene.add(keyLight);
+    // 1. Monochrome 3D Point-Cloud Flowing Terrain (single draw call)
+    const cols = 110;
+    const rows = 70;
+    const count = cols * rows;
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    const baseXZ = new Float32Array(count * 2);
 
-    // 4 agent nodes (shared geometry)
-    const nodeGeo = new THREE.IcosahedronGeometry(0.32, 1);
-    const meshes: Record<AgentId, THREE.Mesh> = {} as Record<AgentId, THREE.Mesh>;
-    const mats: THREE.MeshStandardMaterial[] = [];
+    let ptr = 0;
+    let xzPtr = 0;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = (c / (cols - 1) - 0.5) * 16;
+        const z = (r / (rows - 1) - 0.5) * 10;
+        baseXZ[xzPtr++] = x;
+        baseXZ[xzPtr++] = z;
+        positions[ptr] = x;
+        positions[ptr + 1] = 0;
+        positions[ptr + 2] = z;
+        colors[ptr] = 0.8;
+        colors[ptr + 1] = 0.8;
+        colors[ptr + 2] = 0.84;
+        ptr += 3;
+      }
+    }
 
-    NODES.forEach((n) => {
-      const mat = new THREE.MeshStandardMaterial({
-        color: n.color,
-        emissive: n.color,
-        emissiveIntensity: 0.25,
-        roughness: 0.3,
-        metalness: 0.6,
-      });
-      mats.push(mat);
-      const mesh = new THREE.Mesh(nodeGeo, mat);
-      mesh.position.set(...n.pos);
-      scene.add(mesh);
-      meshes[n.id] = mesh;
+    const terrainGeo = new THREE.BufferGeometry();
+    terrainGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    terrainGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const terrainMat = new THREE.PointsMaterial({
+      size: 0.055,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.92,
+      sizeAttenuation: true,
+      depthWrite: false,
     });
+    const terrain = new THREE.Points(terrainGeo, terrainMat);
+    scene.add(terrain);
 
-    // Connecting topology line (1 draw call)
-    const lineGeo = new THREE.BufferGeometry().setFromPoints(NODES.map((n) => new THREE.Vector3(...n.pos)));
-    const lineMat = new THREE.LineBasicMaterial({ color: 0x3a3a44, transparent: true, opacity: 0.85 });
-    scene.add(new THREE.Line(lineGeo, lineMat));
+    // 2. Ambient Starfield Dust (single draw call)
+    const starCount = 220;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 20;
+      starPos[i * 3 + 1] = 1.2 + Math.random() * 6.5;
+      starPos[i * 3 + 2] = (Math.random() - 0.5) * 14 - 2;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({
+      color: 0xffffff,
+      size: 0.04,
+      transparent: true,
+      opacity: 0.45,
+      sizeAttenuation: true,
+      depthWrite: false,
+    });
+    const stars = new THREE.Points(starGeo, starMat);
+    scene.add(stars);
 
-    // Instanced telemetry particles (1 draw call for 48 particles)
-    const pCount = 48;
-    const pGeo = new THREE.SphereGeometry(0.028, 6, 6);
-    const pMat = new THREE.MeshBasicMaterial({ color: 0xe32222 });
-    const particles = new THREE.InstancedMesh(pGeo, pMat, pCount);
-    const dummy = new THREE.Object3D();
-    scene.add(particles);
+    let pointerX = 0;
+    let pointerY = 0;
+    const onPointerMove = (e: PointerEvent) => {
+      pointerX = (e.clientX / window.innerWidth - 0.5) * 0.9;
+      pointerY = (e.clientY / window.innerHeight - 0.5) * 0.45;
+    };
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
 
     const onResize = () => {
       if (!el) return;
@@ -85,53 +120,70 @@ export function SwarmCanvas3D({ activeAgent, running }: { activeAgent: AgentId |
       }
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
+
       const { activeAgent: active, running: isRunning } = stateRef.current;
-      elapsed += dt * (isRunning ? 1.8 : 0.65);
+      elapsed += dt * (isRunning ? 1.35 : 0.48);
 
-      NODES.forEach((n, idx) => {
-        const mesh = meshes[n.id];
-        const mat = mats[idx];
-        const isHot = active === n.id;
-        mesh.rotation.y += dt * (isHot ? 2.4 : 0.55);
-        mesh.rotation.x += dt * (isHot ? 1.2 : 0.25);
-        mesh.position.y = n.pos[1] + Math.sin(elapsed * 1.4 + idx) * 0.08;
-        const targetScale = isHot ? 1.28 : 1.0;
-        mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), dt * 6);
-        mat.emissiveIntensity += ((isHot ? 0.95 : 0.2) - mat.emissiveIntensity) * dt * 6;
-      });
+      const posAttr = terrainGeo.attributes.position as THREE.BufferAttribute;
+      const colAttr = terrainGeo.attributes.color as THREE.BufferAttribute;
+      const posArr = posAttr.array as Float32Array;
+      const colArr = colAttr.array as Float32Array;
+      const activeX = active ? AGENT_X[active] : null;
 
-      for (let i = 0; i < pCount; i++) {
-        const t = ((elapsed * 0.18 + i / pCount) % 1) * (NODES.length - 1);
-        const seg = Math.min(NODES.length - 2, Math.floor(t));
-        const f = t - seg;
-        const a = NODES[seg].pos;
-        const b = NODES[seg + 1].pos;
-        dummy.position.set(
-          a[0] + (b[0] - a[0]) * f,
-          a[1] + (b[1] - a[1]) * f + Math.sin(elapsed * 3 + i) * 0.06,
-          a[2] + (b[2] - a[2]) * f,
-        );
-        dummy.updateMatrix();
-        particles.setMatrixAt(i, dummy.matrix);
+      for (let i = 0; i < count; i++) {
+        const x = baseXZ[i * 2];
+        const z = baseXZ[i * 2 + 1];
+
+        // Flowing organic ridges inspired by point-cloud topographic dunes
+        const ridge1 = Math.sin(x * 0.42 + elapsed * 0.8 + z * 0.25) * 0.65;
+        const ridge2 = Math.cos(z * 0.55 - elapsed * 0.6 + x * 0.18) * 0.48;
+        const crest = Math.exp(-Math.pow((z + Math.sin(x * 0.35 + elapsed * 0.4) * 1.4) * 0.48, 2)) * 1.15;
+        let y = (ridge1 + ridge2) * 0.55 + crest - 0.45;
+
+        // Subtle luminous vertical beacon pulse at active agent coordinate
+        let glow = 0;
+        if (activeX !== null) {
+          const dist = Math.hypot(x - activeX, z);
+          if (dist < 2.2) {
+            const wave = Math.exp(-dist * 1.1) * (0.9 + Math.sin(elapsed * 5 - dist * 3) * 0.25);
+            y += wave;
+            glow = Math.min(1, wave * 0.9);
+          }
+        }
+
+        const idx = i * 3;
+        posArr[idx + 1] = y;
+
+        // Monochrome luminance: bright crisp white on crests, deep silver-gray in troughs
+        const lum = Math.max(0.14, Math.min(1, 0.28 + (y + 0.6) * 0.42 + glow * 0.45));
+        colArr[idx] = lum;
+        colArr[idx + 1] = lum;
+        colArr[idx + 2] = Math.min(1, lum * 1.03);
       }
-      particles.instanceMatrix.needsUpdate = true;
+
+      posAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+
+      camera.position.x += (pointerX - camera.position.x) * dt * 2.5;
+      camera.position.y += (2.5 - pointerY - camera.position.y) * dt * 2.5;
+      camera.lookAt(0, 0.25, 0);
+      stars.rotation.y = elapsed * 0.025;
 
       renderer.render(scene, camera);
     });
 
     return () => {
       renderer.setAnimationLoop(null);
+      window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('resize', onResize);
-      nodeGeo.dispose();
-      mats.forEach((m) => m.dispose());
-      lineGeo.dispose();
-      lineMat.dispose();
-      pGeo.dispose();
-      pMat.dispose();
+      terrainGeo.dispose();
+      terrainMat.dispose();
+      starGeo.dispose();
+      starMat.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     };
   }, []);
 
-  return <div ref={mountRef} className="w-full h-44 sm:h-52" aria-label="3D Agent Swarm Topology" />;
+  return <div ref={mountRef} className="w-full h-[320px] sm:h-[400px]" aria-label="3D Monochrome Swarm Terrain" />;
 }

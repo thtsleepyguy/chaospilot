@@ -2,20 +2,19 @@
 
 import { useState, type FormEvent } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
-import { Activity, AlertTriangle, CheckCircle2, Copy, Download, Play, ShieldAlert, Terminal } from 'lucide-react';
+import { CheckCircle2, Copy, Download, Terminal } from 'lucide-react';
 import { SwarmCanvas3D } from '@/components/SwarmCanvas3D';
 import type { AgentId, SwarmRunResult, TraceEvent } from '@/lib/agents/schemas';
 
-const AGENT_META: Record<AgentId, { label: string; color: string; role: string }> = {
-  scout: { label: 'Scout', color: '#f2bd61', role: 'Surface & headers' },
-  chaos: { label: 'Chaos', color: '#e32222', role: 'Fault probes' },
-  critic: { label: 'Critic', color: '#8bc8d9', role: 'Root-cause triage' },
-  synthesizer: { label: 'Synth', color: '#9bc98d', role: 'Playwright spec' },
-};
+const AGENTS: { id: AgentId; label: string; tasks: string[] }[] = [
+  { id: 'scout', label: 'SCOUT', tasks: ['DOM Reconnaissance', 'Header Fingerprinting', 'Route Discovery', 'Viewport Inspection'] },
+  { id: 'chaos', label: 'CHAOS', tasks: ['404 Boundary Probe', 'Concurrent Burst Test', 'Security Header Audit', 'Accessibility Checks'] },
+  { id: 'critic', label: 'CRITIC', tasks: ['Root-Cause Triage', 'Severity Scoring', 'Circuit Breaker Guard', 'Gemini Enrichment'] },
+  { id: 'synthesizer', label: 'SYNTH', tasks: ['Playwright Spec Gen', 'Assertion Mapping', 'Trace JSON Export', 'Regression Handoff'] },
+];
 
 const PRESETS = ['https://wajdan.is-a.dev', 'https://example.com', 'https://news.ycombinator.com'];
-
-const SPRING = { type: 'spring' as const, stiffness: 320, damping: 28 };
+const EASE = [0.22, 1, 0.36, 1] as const;
 
 export default function ChaosPilotPage() {
   const [url, setUrl] = useState('https://wajdan.is-a.dev');
@@ -105,253 +104,246 @@ export default function ChaosPilotPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen bg-[#070709] text-[#f2f0ec] relative overflow-x-hidden">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(227,34,34,0.11),transparent_65%)]"
-        />
-
-        {/* Minimal Apple-grade Header */}
-        <header className="sticky top-0 z-20 backdrop-blur-md bg-[#070709]/80 border-b border-white/[0.08] px-6 py-4">
-          <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <span className="w-2 h-2 rounded-full bg-[#e32222] shadow-[0_0_10px_#e32222]" />
-              <span className="font-semibold tracking-tight text-sm">ChaosPilot</span>
-              <span className="text-xs text-white/40 hidden sm:inline">Autonomous QA Swarm</span>
-            </div>
-            <div className="flex items-center gap-2 font-mono text-[11px] text-white/60">
-              <Activity size={13} className={running ? 'text-[#e32222] animate-pulse' : 'text-[#9bc98d]'} />
-              <span>{running ? `${activeAgent?.toUpperCase() ?? 'SWARM'} RUNNING` : '4 AGENTS STANDBY'}</span>
-            </div>
+      <div className="min-h-screen bg-[#050506] text-[#f4f4f5] flex flex-col">
+        {/* Minimal Monochrome Top Bar */}
+        <header className="px-6 sm:px-12 py-6 flex items-center justify-between text-[11px] font-mono tracking-[0.16em] uppercase text-white/45">
+          <span className="text-white/90 font-semibold">CHAOSPILOT</span>
+          <div className="flex items-center gap-5">
+            {AGENTS.map((a) => (
+              <span
+                key={a.id}
+                className={`hidden sm:inline transition-colors duration-300 ${
+                  activeAgent === a.id ? 'text-white' : 'text-white/30'
+                }`}
+              >
+                {a.label}
+              </span>
+            ))}
+            <span className="text-white/70">{running ? 'RUNNING' : 'STANDBY'}</span>
           </div>
         </header>
 
-        <main className="relative z-10 max-w-6xl mx-auto px-6 py-12 space-y-10">
-          {/* Editorial Hero */}
+        {/* Full-bleed Monochrome 3D Point-Cloud Stage */}
+        <section className="relative w-full overflow-hidden">
+          <SwarmCanvas3D activeAgent={activeAgent} running={running} />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-[#050506] to-transparent"
+          />
+        </section>
+
+        {/* Reference-matched Editorial Statement + Stark White CTA */}
+        <main className="max-w-5xl w-full mx-auto px-6 sm:px-10 pb-16 space-y-16 flex-1">
           <motion.section
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={SPRING}
-            className="space-y-6"
+            transition={{ duration: 0.7, ease: EASE }}
+            className="grid grid-cols-1 md:grid-cols-12 gap-8 items-end -mt-6 relative z-10"
           >
-            <div className="space-y-3 max-w-3xl">
-              <h1 className="text-4xl sm:text-6xl font-semibold tracking-[-0.035em] leading-[1.04]">
-                Stress-test any live site with four autonomous agents.
+            <div className="md:col-span-7">
+              <h1 className="text-3xl sm:text-5xl font-normal tracking-[-0.03em] leading-[1.12] text-[#66666b]">
+                Give your <span className="text-white">live apps</span>
+                <br />
+                the autonomous QA
+                <br />
+                they need
               </h1>
-              <p className="text-base text-white/55 leading-relaxed max-w-2xl">
-                Paste a URL. Scout maps the page, Chaos runs parallel resilience and security probes, Critic isolates root causes, and Synth writes a Playwright regression suite you can run immediately.
-              </p>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3 max-w-3xl">
-              <input
-                type="text"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://your-site.com"
-                aria-label="Target URL"
-                className="flex-1 rounded-xl bg-white/[0.04] border border-white/[0.1] px-4 py-3.5 text-sm font-mono text-[#f2f0ec] placeholder:text-white/30 focus:outline-none focus:border-[#e32222] transition-colors"
-              />
-              <motion.button
-                type="submit"
-                disabled={running}
-                whileTap={{ scale: 0.97 }}
-                transition={SPRING}
-                className="rounded-xl px-6 py-3.5 bg-[#e32222] hover:bg-[#c81c1c] disabled:opacity-50 text-white text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-[0_8px_24px_rgba(227,34,34,0.28)] transition-colors"
-              >
-                <Play size={15} />
-                {running ? 'Running Swarm…' : 'Launch Swarm'}
-              </motion.button>
-            </form>
-
-            <div className="flex flex-wrap items-center gap-2 text-xs text-white/45">
-              <span>Try:</span>
-              {PRESETS.map((preset) => (
+            <div className="md:col-span-5 space-y-3">
+              <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  type="text"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="https://your-site.com"
+                  aria-label="Target URL"
+                  className="flex-1 bg-transparent border-b border-white/25 focus:border-white px-1 py-2.5 text-sm font-mono text-white placeholder:text-white/30 focus:outline-none transition-colors"
+                />
                 <motion.button
-                  key={preset}
-                  type="button"
+                  type="submit"
                   disabled={running}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => {
-                    setUrl(preset);
-                    void launchSwarm(preset);
-                  }}
-                  className="rounded-full px-3 py-1 bg-white/[0.04] border border-white/[0.08] hover:border-white/25 text-white/75 font-mono text-[11px] cursor-pointer transition-colors"
+                  whileTap={{ scale: 0.97 }}
+                  className="bg-white hover:bg-white/90 disabled:opacity-40 text-[#050506] px-6 py-2.5 text-xs font-medium tracking-wide cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  {preset.replace('https://', '')}
+                  {running ? 'Running swarm…' : 'Launch swarm'}
                 </motion.button>
-              ))}
-            </div>
+              </form>
 
-            <AnimatePresence>
-              {error && (
-                <motion.div
-                  role="alert"
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className="rounded-xl p-3.5 border border-[#e32222]/50 bg-[#e32222]/10 text-xs font-mono text-[#ff9494]"
-                >
-                  {error}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.section>
-
-          {/* 3D Agent Swarm Topology */}
-          <motion.section
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ ...SPRING, delay: 0.08 }}
-            className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/[0.06]">
-              <span className="font-mono text-[11px] text-white/50 uppercase tracking-wider">
-                Live Swarm Topology
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {(Object.keys(AGENT_META) as AgentId[]).map((id) => {
-                  const isActive = activeAgent === id;
-                  return (
-                    <div
-                      key={id}
-                      className={`relative rounded-full px-3 py-1 font-mono text-[11px] flex items-center gap-1.5 transition-colors ${
-                        isActive ? 'text-white' : 'text-white/45'
-                      }`}
-                    >
-                      {isActive && (
-                        <motion.span
-                          layoutId="active-agent-pill"
-                          transition={SPRING}
-                          className="absolute inset-0 rounded-full bg-white/[0.09] border border-white/[0.14]"
-                        />
-                      )}
-                      <span className="relative w-1.5 h-1.5 rounded-full" style={{ background: AGENT_META[id].color }} />
-                      <span className="relative">{AGENT_META[id].label}</span>
-                    </div>
-                  );
-                })}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-mono text-white/35">
+                {PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    disabled={running}
+                    onClick={() => {
+                      setUrl(preset);
+                      void launchSwarm(preset);
+                    }}
+                    className="hover:text-white transition-colors cursor-pointer"
+                  >
+                    {preset.replace('https://', '')}
+                  </button>
+                ))}
               </div>
             </div>
-            <SwarmCanvas3D activeAgent={activeAgent} running={running} />
           </motion.section>
 
-          {/* Live Trace + Findings */}
+          <AnimatePresence>
+            {error && (
+              <motion.div
+                role="alert"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="border-t border-b border-white/20 py-3 text-xs font-mono text-white/80"
+              >
+                ERROR — {error}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Live Monochrome Trace & Output */}
           {(traces.length > 0 || result) && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Streaming Trace */}
-              <section className="lg:col-span-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 flex flex-col">
-                <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-                  <span className="font-mono text-xs font-semibold flex items-center gap-2">
-                    <Terminal size={14} className="text-[#e32222]" /> Execution Trace
+            <motion.section
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: EASE }}
+              className="border-t border-white/[0.1] pt-10 grid grid-cols-1 lg:grid-cols-12 gap-10"
+            >
+              {/* Trace Log */}
+              <div className="lg:col-span-5 space-y-4">
+                <div className="flex items-center justify-between text-[10px] font-mono tracking-[0.16em] uppercase text-white/45">
+                  <span className="flex items-center gap-2">
+                    <Terminal size={12} /> EXECUTION TRACE
                   </span>
                   {result && (
                     <button
                       type="button"
                       onClick={downloadTrace}
-                      className="font-mono text-[11px] text-white/55 hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
+                      className="hover:text-white flex items-center gap-1 cursor-pointer transition-colors"
                     >
-                      <Download size={12} /> Export JSON
+                      <Download size={11} /> JSON
                     </button>
                   )}
                 </div>
-                <div className="mt-3 space-y-2 max-h-[420px] overflow-y-auto pr-1 font-mono text-[11px]">
+
+                <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1 font-mono text-[11px]">
                   <AnimatePresence initial={false}>
                     {traces.map((t) => (
                       <motion.div
                         key={t.id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={SPRING}
-                        className="rounded-lg p-2.5 bg-white/[0.03] border-l-2"
-                        style={{ borderColor: AGENT_META[t.agent].color }}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3, ease: EASE }}
+                        className="border-l border-white/25 pl-3 py-1"
                       >
-                        <div className="flex items-center justify-between text-[10px] text-white/45">
-                          <span style={{ color: AGENT_META[t.agent].color }} className="font-semibold uppercase">
-                            {AGENT_META[t.agent].label} · {t.phase}
-                          </span>
+                        <div className="flex items-center justify-between text-[10px] text-white/40 uppercase">
+                          <span className="text-white/80">{t.agent} · {t.phase}</span>
                           {t.latencyMs != null && <span>{t.latencyMs}ms</span>}
                         </div>
-                        <p className="text-white/85 mt-1 leading-relaxed">{t.message}</p>
+                        <p className="text-white/65 mt-0.5 leading-relaxed">{t.message}</p>
                       </motion.div>
                     ))}
                   </AnimatePresence>
                 </div>
-              </section>
+              </div>
 
-              {/* Results */}
-              <section className="lg:col-span-7 space-y-6">
+              {/* Findings & Playwright Suite */}
+              <div className="lg:col-span-7 space-y-10">
                 {result && (
-                  <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={SPRING} className="space-y-6">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                      {[
-                        { label: 'Health Score', value: `${result.healthScore}/100`, accent: result.healthScore >= 75 ? '#9bc98d' : '#e32222' },
-                        { label: 'Findings', value: String(result.findings.length) },
-                        { label: 'Origin Latency', value: `${result.scout.latencyMs}ms` },
-                        { label: 'Swarm Time', value: `${(result.durationMs / 1000).toFixed(2)}s` },
-                      ].map((stat) => (
-                        <div key={stat.label} className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-3.5">
-                          <div className="font-mono text-[10px] text-white/45 uppercase">{stat.label}</div>
-                          <div className="text-2xl font-semibold tracking-tight mt-1" style={stat.accent ? { color: stat.accent } : undefined}>
-                            {stat.value}
-                          </div>
-                        </div>
-                      ))}
+                  <>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 border-b border-white/[0.08] pb-8">
+                      <div>
+                        <div className="text-[10px] font-mono tracking-[0.14em] uppercase text-white/40">Health</div>
+                        <div className="text-2xl font-light tracking-tight text-white mt-1">{result.healthScore}/100</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-mono tracking-[0.14em] uppercase text-white/40">Findings</div>
+                        <div className="text-2xl font-light tracking-tight text-white mt-1">{result.findings.length}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-mono tracking-[0.14em] uppercase text-white/40">Origin</div>
+                        <div className="text-2xl font-light tracking-tight text-white mt-1">{result.scout.latencyMs}ms</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-mono tracking-[0.14em] uppercase text-white/40">Swarm</div>
+                        <div className="text-2xl font-light tracking-tight text-white mt-1">{(result.durationMs / 1000).toFixed(2)}s</div>
+                      </div>
                     </div>
 
-                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-3">
-                      <h2 className="font-mono text-xs font-semibold uppercase tracking-wider flex items-center gap-2">
-                        <ShieldAlert size={14} className="text-[#e32222]" /> Triaged Findings
+                    <div className="space-y-4">
+                      <h2 className="text-[10px] font-mono tracking-[0.16em] uppercase text-white/45">
+                        Triaged Findings
                       </h2>
                       {result.findings.length === 0 ? (
-                        <div className="flex items-center gap-2 text-sm text-[#9bc98d]">
-                          <CheckCircle2 size={16} /> All 4 resilience and security probes passed cleanly.
-                        </div>
+                        <p className="text-sm text-white/80 flex items-center gap-2">
+                          <CheckCircle2 size={15} /> All resilience and security probes passed cleanly.
+                        </p>
                       ) : (
-                        <div className="space-y-3">
+                        <div className="divide-y divide-white/[0.08] border-t border-b border-white/[0.08]">
                           {result.findings.map((f) => (
-                            <div key={f.id} className="rounded-xl p-3.5 bg-white/[0.03] border border-white/[0.06] space-y-1.5">
+                            <div key={f.id} className="py-4 space-y-1.5">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-medium text-sm flex items-center gap-2">
-                                  <AlertTriangle size={14} className="text-[#f2bd61]" /> {f.title}
-                                </span>
-                                <span className="rounded-md px-2 py-0.5 font-mono text-[10px] font-bold bg-[#e32222] text-white">
+                                <span className="text-sm text-white font-medium">{f.title}</span>
+                                <span className="font-mono text-[10px] px-2 py-0.5 bg-white text-[#050506] font-semibold">
                                   {f.severity}
                                 </span>
                               </div>
-                              <p className="text-xs text-white/70">{f.rootCause}</p>
-                              <p className="font-mono text-[11px] text-white/45">Evidence: {f.evidence}</p>
-                              <p className="text-xs text-[#9bc98d]">Fix: {f.recommendation}</p>
+                              <p className="text-xs text-white/60 leading-relaxed">{f.rootCause}</p>
+                              <p className="text-[11px] font-mono text-white/40">{f.evidence}</p>
+                              <p className="text-xs text-white/85 pt-0.5">Fix: {f.recommendation}</p>
                             </div>
                           ))}
                         </div>
                       )}
                     </div>
 
-                    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 space-y-3">
+                    <div className="space-y-3">
                       <div className="flex items-center justify-between">
-                        <h2 className="font-mono text-xs font-semibold uppercase tracking-wider">
+                        <h2 className="text-[10px] font-mono tracking-[0.16em] uppercase text-white/45">
                           Playwright Regression Suite
                         </h2>
-                        <motion.button
+                        <button
                           type="button"
-                          whileTap={{ scale: 0.95 }}
                           onClick={copySpec}
-                          className="rounded-lg px-3 py-1.5 bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] font-mono text-[11px] flex items-center gap-1.5 cursor-pointer transition-colors"
+                          className="text-[11px] font-mono text-white/70 hover:text-white flex items-center gap-1.5 cursor-pointer transition-colors"
                         >
-                          <Copy size={12} /> {copied ? 'Copied' : 'Copy Spec'}
-                        </motion.button>
+                          <Copy size={11} /> {copied ? 'Copied' : 'Copy spec'}
+                        </button>
                       </div>
-                      <pre className="rounded-xl p-4 bg-[#050507] border border-white/[0.06] text-[11px] font-mono text-white/80 overflow-x-auto leading-relaxed">
+                      <pre className="p-4 bg-[#0a0a0c] border border-white/[0.08] text-[11px] font-mono text-white/75 overflow-x-auto leading-relaxed">
                         {result.playwrightSpec}
                       </pre>
                     </div>
-                  </motion.div>
+                  </>
                 )}
-              </section>
-            </div>
+              </div>
+            </motion.section>
           )}
+
+          {/* Reference-matched 4-Column Minimal System Directory */}
+          <section className="pt-8 grid grid-cols-2 sm:grid-cols-4 gap-8 text-xs">
+            {AGENTS.map((a) => (
+              <div key={a.id} className="space-y-3">
+                <div className="text-[10px] font-mono tracking-[0.16em] uppercase text-white/35">
+                  {a.label}
+                </div>
+                <ul className="space-y-2 text-white/70">
+                  {a.tasks.map((task) => (
+                    <li key={task}>{task}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
         </main>
+
+        {/* Minimal Footer */}
+        <footer className="max-w-5xl w-full mx-auto px-6 sm:px-10 py-8 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-4 text-[10px] font-mono tracking-[0.14em] uppercase text-white/35">
+          <span>© 2026 CHAOSPILOT · WAJDAN ALI</span>
+          <span>ZYRELYX GLOBAL AI HACKATHON</span>
+        </footer>
       </div>
     </MotionConfig>
   );
