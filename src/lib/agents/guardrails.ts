@@ -61,12 +61,15 @@ export async function withRetry<T>(
 export class CircuitBreaker {
   private failures = 0;
   private openedAt = 0;
+  private readonly name: string;
+  private readonly threshold: number;
+  private readonly cooldownMs: number;
 
-  constructor(
-    private readonly name: string,
-    private readonly threshold = 3,
-    private readonly cooldownMs = 30_000,
-  ) {}
+  constructor(name: string, threshold = 3, cooldownMs = 30_000) {
+    this.name = name;
+    this.threshold = threshold;
+    this.cooldownMs = cooldownMs;
+  }
 
   async execute<T>(fn: () => Promise<T>): Promise<T> {
     if (this.failures >= this.threshold) {

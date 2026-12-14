@@ -54,6 +54,13 @@ export const TraceEventSchema = z.object({
 });
 export type TraceEvent = z.infer<typeof TraceEventSchema>;
 
+export const CrawledRouteSchema = z.object({
+  path: z.string(),
+  status: z.number(),
+  latencyMs: z.number(),
+});
+export type CrawledRoute = z.infer<typeof CrawledRouteSchema>;
+
 export const SwarmRunResultSchema = z.object({
   runId: z.string(),
   targetUrl: z.string(),
@@ -62,6 +69,7 @@ export const SwarmRunResultSchema = z.object({
   durationMs: z.number(),
   llmEnhanced: z.boolean(),
   scout: ScoutReportSchema,
+  crawledRoutes: z.array(CrawledRouteSchema),
   probes: z.array(ChaosProbeSchema),
   findings: z.array(TriageFindingSchema),
   playwrightSpec: z.string(),

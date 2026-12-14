@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { CheckCircle2, Copy, Download, Terminal } from 'lucide-react';
 import { SwarmCanvas3D } from '@/components/SwarmCanvas3D';
@@ -22,8 +22,16 @@ export default function ChaosPilotPage() {
   const [activeAgent, setActiveAgent] = useState<AgentId | null>(null);
   const [traces, setTraces] = useState<TraceEvent[]>([]);
   const [result, setResult] = useState<SwarmRunResult | null>(null);
+  const [history, setHistory] = useState<SwarmRunResult[]>([]);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('chaospilot_history_v1');
+      if (saved) setHistory(JSON.parse(saved) as SwarmRunResult[]);
+    } catch {}
+  }, []);
 
   async function launchSwarm(targetUrl: string) {
     setRunning(true);
@@ -63,8 +71,14 @@ export default function ChaosPilotPage() {
             setActiveAgent(ev.agent);
             setTraces((prev) => [...prev, ev]);
           } else if (eventName === 'result') {
-            setResult(payload as SwarmRunResult);
+            const finalRun = payload as SwarmRunResult;
+            setResult(finalRun);
             setActiveAgent(null);
+            setHistory((prev) => {
+              const next = [finalRun, ...prev.filter((r) => r.runId !== finalRun.runId)].slice(0, 8);
+              try { localStorage.setItem('chaospilot_history_v1', JSON.stringify(next)); } catch {}
+              return next;
+            });
           } else if (eventName === 'error') {
             setError(payload.message || 'Swarm execution failed');
             setActiveAgent(null);
@@ -272,6 +286,21 @@ export default function ChaosPilotPage() {
                       </div>
                     </div>
 
+                    {result.crawledRoutes.length > 0 && (
+                      <div className="space-y-2.5">
+                        <h2 className="text-[10px] font-mono tracking-[0.16em] uppercase text-white/45">
+                          Deep-Crawled Internal Routes
+                        </h2>
+                        <div className="flex flex-wrap gap-2 font-mono text-[11px]">
+                          {result.crawledRoutes.map((r) => (
+                            <span key={r.path} className="px-2.5 py-1 border border-white/[0.12] text-white/80">
+                              {r.path} · HTTP {r.status || 'ERR'} · {r.latencyMs}ms
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
                     <div className="space-y-4">
                       <h2 className="text-[10px] font-mono tracking-[0.16em] uppercase text-white/45">
                         Triaged Findings
@@ -320,6 +349,35 @@ export default function ChaosPilotPage() {
                 )}
               </div>
             </motion.section>
+          )}
+
+          {/* Recent Runs History Strip */}
+          {history.length > 0 && (
+            <section className="border-t border-white/[0.08] pt-8 space-y-3">
+              <div className="text-[10px] font-mono tracking-[0.16em] uppercase text-white/40">
+                Recent Runs (Click to Inspect)
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {history.map((run) => (
+                  <button
+                    key={run.runId}
+                    type="button"
+                    onClick={() => {
+                      setResult(run);
+                      setTraces(run.traces);
+                      setUrl(run.targetUrl);
+                    }}
+                    className={`px-3 py-1.5 border font-mono text-[11px] cursor-pointer transition-colors ${
+                      result?.runId === run.runId
+                        ? 'border-white text-white bg-white/[0.06]'
+                        : 'border-white/[0.12] text-white/55 hover:text-white'
+                    }`}
+                  >
+                    {run.targetUrl.replace(/^https?:\/\//, '').replace(/\/$/, '')} · {run.healthScore}/100
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
 
           {/* Reference-matched 4-Column Minimal System Directory */}

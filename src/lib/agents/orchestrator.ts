@@ -3,6 +3,7 @@ import { CircuitBreaker, withRetry, withTimeout } from './guardrails';
 import {
   type AgentId,
   type ChaosProbe,
+  type CrawledRoute,
   type ScoutReport,
   type SwarmRunResult,
   type TraceEvent,
@@ -131,8 +132,47 @@ export async function runChaosSwarm(
   );
 
   // ── 2. CHAOS AGENT ───────────────────────────────────────────────────────────
-  trace('chaos', 'started', 'Launching parallel chaos & resilience probes');
+  trace('chaos', 'started', 'Launching parallel chaos probes & multi-route deep crawl');
   const chaosStart = Date.now();
+
+  // Discover up to 3 same-origin internal routes for deep crawling
+  const origin = new URL(scout.finalUrl).origin;
+  const internalPaths = Array.from(
+    new Set(
+      scout.sampleLinks
+        .map((href) => {
+          try {
+            const u = new URL(href, origin);
+            return u.origin === origin && u.pathname !== '/' && !/\.(png|jpg|jpeg|webp|svg|ico|css|js|pdf)$/i.test(u.pathname)
+              ? u.pathname
+              : null;
+          } catch {
+            return null;
+          }
+        })
+        .filter((p): p is string => Boolean(p)),
+    ),
+  ).slice(0, 3);
+
+  const crawledRoutes: CrawledRoute[] = await Promise.all(
+    internalPaths.map(async (path) => {
+      const t0 = Date.now();
+      try {
+        const res = await withTimeout(`chaos.route.${path}`, 5000, (signal) =>
+          fetch(new URL(path, origin).toString(), { method: 'HEAD', signal }),
+        );
+        const ms = Date.now() - t0;
+        trace('chaos', 'tool_call', `Deep crawl ${path} → HTTP ${res.status}`, ms);
+        return { path, status: res.status, latencyMs: ms };
+      } catch {
+        const ms = Date.now() - t0;
+        trace('chaos', 'tool_call', `Deep crawl ${path} → FAILED`, ms);
+        return { path, status: 0, latencyMs: ms };
+      }
+    }),
+  );
+
+  const brokenRoutes = crawledRoutes.filter((r) => r.status === 0 || r.status >= 400);
 
   const probes: ChaosProbe[] = await Promise.all([
     // Probe 1: Invalid route / 404 resilience
@@ -245,6 +285,17 @@ export async function runChaosSwarm(
   const criticStart = Date.now();
 
   const findings: TriageFinding[] = [];
+  if (brokenRoutes.length > 0) {
+    findings.push({
+      id: 'find-broken-routes',
+      title: 'Broken Internal Route(s) Detected During Deep Crawl',
+      severity: 'P1',
+      category: 'resilience',
+      rootCause: `${brokenRoutes.length} discovered internal route(s) failed or returned HTTP 4xx/5xx.`,
+      evidence: brokenRoutes.map((r) => `${r.path} → HTTP ${r.status || 'ERR'}`).join(', '),
+      recommendation: 'Fix or remove broken internal links so visitors and crawlers never hit dead routes.',
+    });
+  }
   for (const probe of probes) {
     if (probe.passed) continue;
     if (probe.id === 'probe-sec-headers') {
@@ -378,6 +429,7 @@ test.describe('ChaosPilot Regression Suite — ${scout.title.replace(/'/g, "\\'"
     durationMs: Date.now() - runStart,
     llmEnhanced,
     scout,
+    crawledRoutes,
     probes,
     findings,
     playwrightSpec,
