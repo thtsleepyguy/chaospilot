@@ -1,11 +1,40 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "BPdots";
+  src: url("/fonts/bpdots/BPdotsLight.otf") format("opentype");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BPdots";
+  src: url("/fonts/bpdots/BPdots.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "BPdots";
+  src: url("/fonts/bpdots/BPdotsBold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
+  --font-dots: "BPdots", ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
 body {
   background: #050506;
   color: #f4f4f5;
   font-family: Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+.font-dots {
+  font-family: var(--font-dots);
 }
