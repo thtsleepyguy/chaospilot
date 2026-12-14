@@ -106,8 +106,8 @@ export default function ChaosPilotPage() {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[#050506] text-[#f4f4f5] flex flex-col">
         {/* Minimal Monochrome Top Bar */}
-        <header className="px-6 sm:px-12 py-6 flex items-center justify-between text-xs font-dots tracking-[0.14em] uppercase text-white/45">
-          <span className="text-white font-bold text-sm tracking-[0.18em]">CHAOSPILOT</span>
+        <header className="px-6 sm:px-12 py-6 flex items-center justify-between text-[11px] font-mono tracking-[0.16em] uppercase text-white/45">
+          <span className="text-white/90 font-semibold">CHAOSPILOT</span>
           <div className="flex items-center gap-5">
             {AGENTS.map((a) => (
               <span
@@ -141,8 +141,8 @@ export default function ChaosPilotPage() {
             className="grid grid-cols-1 md:grid-cols-12 gap-8 items-end -mt-6 relative z-10"
           >
             <div className="md:col-span-7">
-              <h1 className="font-dots text-3xl sm:text-5xl font-normal tracking-[-0.01em] leading-[1.16] text-[#66666b]">
-                Give your <span className="text-white font-bold">live apps</span>
+              <h1 className="text-3xl sm:text-5xl font-normal tracking-[-0.03em] leading-[1.12] text-[#66666b]">
+                Give your <span className="text-white">live apps</span>
                 <br />
                 the autonomous QA
                 <br />
@@ -164,7 +164,7 @@ export default function ChaosPilotPage() {
                   type="submit"
                   disabled={running}
                   whileTap={{ scale: 0.97 }}
-                  className="font-dots bg-white hover:bg-white/90 disabled:opacity-40 text-[#050506] px-6 py-2.5 text-xs font-bold tracking-[0.12em] uppercase cursor-pointer transition-colors whitespace-nowrap"
+                  className="bg-white hover:bg-white/90 disabled:opacity-40 text-[#050506] px-6 py-2.5 text-xs font-medium tracking-wide cursor-pointer transition-colors whitespace-nowrap"
                 >
                   {running ? 'Running swarm…' : 'Launch swarm'}
                 </motion.button>
@@ -255,20 +255,20 @@ export default function ChaosPilotPage() {
                   <>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 border-b border-white/[0.08] pb-8">
                       <div>
-                        <div className="text-[11px] font-dots tracking-[0.14em] uppercase text-white/40">Health</div>
-                        <div className="font-dots text-3xl font-bold tracking-tight text-white mt-1">{result.healthScore}/100</div>
+                        <div className="text-[10px] font-mono tracking-[0.14em] uppercase text-white/40">Health</div>
+                        <div className="text-2xl font-light tracking-tight text-white mt-1">{result.healthScore}/100</div>
                       </div>
                       <div>
-                        <div className="text-[11px] font-dots tracking-[0.14em] uppercase text-white/40">Findings</div>
-                        <div className="font-dots text-3xl font-bold tracking-tight text-white mt-1">{result.findings.length}</div>
+                        <div className="text-[10px] font-mono tracking-[0.14em] uppercase text-white/40">Findings</div>
+                        <div className="text-2xl font-light tracking-tight text-white mt-1">{result.findings.length}</div>
                       </div>
                       <div>
-                        <div className="text-[11px] font-dots tracking-[0.14em] uppercase text-white/40">Origin</div>
-                        <div className="font-dots text-3xl font-bold tracking-tight text-white mt-1">{result.scout.latencyMs}ms</div>
+                        <div className="text-[10px] font-mono tracking-[0.14em] uppercase text-white/40">Origin</div>
+                        <div className="text-2xl font-light tracking-tight text-white mt-1">{result.scout.latencyMs}ms</div>
                       </div>
                       <div>
-                        <div className="text-[11px] font-dots tracking-[0.14em] uppercase text-white/40">Swarm</div>
-                        <div className="font-dots text-3xl font-bold tracking-tight text-white mt-1">{(result.durationMs / 1000).toFixed(2)}s</div>
+                        <div className="text-[10px] font-mono tracking-[0.14em] uppercase text-white/40">Swarm</div>
+                        <div className="text-2xl font-light tracking-tight text-white mt-1">{(result.durationMs / 1000).toFixed(2)}s</div>
                       </div>
                     </div>
 
@@ -326,7 +326,7 @@ export default function ChaosPilotPage() {
           <section className="pt-8 grid grid-cols-2 sm:grid-cols-4 gap-8 text-xs">
             {AGENTS.map((a) => (
               <div key={a.id} className="space-y-3">
-                <div className="text-xs font-dots font-bold tracking-[0.16em] uppercase text-white/50">
+                <div className="text-[10px] font-mono tracking-[0.16em] uppercase text-white/35">
                   {a.label}
                 </div>
                 <ul className="space-y-2 text-white/70">
@@ -340,7 +340,7 @@ export default function ChaosPilotPage() {
         </main>
 
         {/* Minimal Footer */}
-        <footer className="max-w-5xl w-full mx-auto px-6 sm:px-10 py-8 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-4 text-[11px] font-dots tracking-[0.14em] uppercase text-white/40">
+        <footer className="max-w-5xl w-full mx-auto px-6 sm:px-10 py-8 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-4 text-[10px] font-mono tracking-[0.14em] uppercase text-white/35">
           <span>© 2026 CHAOSPILOT · WAJDAN ALI</span>
           <span>ZYRELYX GLOBAL AI HACKATHON</span>
         </footer>
